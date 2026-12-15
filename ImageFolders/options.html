@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<title>素材归档 · 网站规则</title>
+<style>
+*{box-sizing:border-box} body{margin:9vh auto;padding:0 24px;max-width:1100px;background:#f6f7f4;color:#20342e;font:15px/1.65 system-ui}
+h1{font-size:32px;margin:8px 0}p,small{color:#576962}section{margin:32px 0 18px;background:white;border:1px solid #dae2dc;border-radius:16px;padding:22px}
+.row{display:grid;grid-template-columns:42px 1fr 1.6fr 85px 132px 52px;gap:12px;align-items:center;margin-bottom:14px}
+input,button,select{font:inherit;border:1px solid #ccd8d1;background:white;padding:9px 12px;border-radius:8px;color:inherit;min-width:0}
+input[type=checkbox]{width:19px;height:19px;accent-color:#137459;cursor:pointer}
+button{cursor:pointer;color:#13654b;font-weight:600}button:hover{background:#eff6f0}
+.remove{border:none;padding:6px;color:#a55543}#save{background:#126149;color:white;padding:10px 26px}
+footer{display:flex;align-items:center;justify-content:flex-end;gap:18px}strong{color:#137459}
+@media(max-width:920px){.row{grid-template-columns:32px 1fr 48px}.row input[type=text]:nth-child(3){grid-area:2/2}.browse{grid-area:3/2}select{grid-area:4/2}.remove{grid-area:1/3}.head{display:none}}
+</style>
+<strong>Chrome　/　图片与视频下载</strong>
+<h1>素材归档</h1>
+<p>点「选择…」指定 Mac 上的文件夹，然后保存规则。也可以粘贴以 / 开头的完整路径。<br>完整路径会在下载完成后自动移入，Chrome 下载记录仍指向暂存位置。相对路径存入默认下载目录。</p>
+<p id="helper"></p><p id="error" style="color:#a55543;overflow-wrap:anywhere"></p><form>
+<section>
+<div class="row head"><b>启用</b><b>网站域名</b><b>目标文件夹</b><span></span><b>文件类型</b></div>
+<div id="list"></div>
+<button type="button" id="add">＋ 添加网站</button>
+</section>
+<footer><span role="status" id="status"></span><button id="save">保存规则</button></footer>
+</form>
+<p>域名包含所有子域名，具体的子域名优先。优先识别来源网页，再看文件下载地址。无法匹配时沿用 Chrome 的保存方式。</p>
+<p>想直接下载，请在 Chrome 设置的「下载内容」中关闭「下载前询问每个文件的保存位置」。此设置影响所有下载。右键「图片另存为」仍可能弹窗。</p>
+<small>规则仅保存在本机。移除规则不会删除已下载的文件。</small>
+<template><div class="row">
+<input type="checkbox" aria-label="启用">
+<input type="text" aria-label="网站域名" placeholder="example.com" required>
+<input type="text" aria-label="目标文件夹" placeholder="素材/示例" required>
+<button type="button" class="browse">选择…</button><select aria-label="文件类型"><option value="both">图片和视频</option><option value="image">仅图片</option><option value="video">仅视频</option></select><button type="button" class="remove">移除</button>
+</div></template>
+<script src="rules.js"></script><script src="channel.js"></script><script src="options.js"></script>
+</html>
