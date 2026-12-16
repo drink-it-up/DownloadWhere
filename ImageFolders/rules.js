@@ -7,7 +7,7 @@ const defaults = [
 const state=store.get(null)
 store.onChanged.addListener(async changes=>{
   const all=await state
-  for (const k of ['rules','schema']) if (changes[k]) all[k]=changes[k].newValue
+  for (const k of ['rules','schema','archive']) if (changes[k]) all[k]=changes[k].newValue
 })
 function rulesFor({rules=defaults,schema=1}) {
   if (schema<2 && !rules.some(r=>r.site===defaults[2].site)) rules=[...rules,defaults[2]]
