@@ -29,13 +29,11 @@ $('form').onsubmit=async event=>{
       const [toggle,host,path]=row.querySelectorAll('input')
       const site=cleanSite(host.value.trim()), folder=path.value
       if (!site || rules.some(r=>r.site===site)) return message('请填写有效且不重复的域名')
-      if (folder.startsWith('/')) {
-        if (toggle.checked) await helper({action:'check',folder})
-      } else if (!validFolder(folder)) return message('请输入有效路径')
+      if (!validFolder(folder)) return message('请填写子文件夹名，如 Midjourney')
       host.value=site
       rules.push({site,folder,enabled:toggle.checked,media:row.querySelector('select').value})
     }
-    await store.set({rules,schema:2})
+    await store.set({rules,schema:3})
     message('已保存，下次下载生效')
   })
 }
@@ -46,11 +44,5 @@ async function run(task) {
   finally {save.disabled=false}
 }
 state.then(all=>rulesFor(all).forEach(r=>addRow({media:'image',...r})))
-helper({action:'prepare'}).then(()=>$('#helper').textContent='✓ Mac 助手已连接')
-  .catch(()=>$('#helper').textContent='请安装 Mac 助手后重新加载扩展，或使用相对路径。')
-async function showErrors(){
-  const jobs=Object.values(await store.get(null)).filter(v=>v?.error)
-  $('#error').textContent=jobs.map(v=>v.error+'，每分钟自动重试 · '+v.file).join('；')
-}
-store.onChanged.addListener(c=>Object.values(c).some(v=>v.oldValue?.error || v.newValue?.error) && showErrors())
-showErrors()
+helper({action:'prepare'}).then(()=>$('#helper').textContent='✓ 可选择「文稿/素材」内的文件夹')
+  .catch(()=>$('#helper').textContent='可直接填写子目录名。使用选择器需安装 Mac 助手。')

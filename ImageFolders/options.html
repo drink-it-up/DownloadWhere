@@ -14,10 +14,10 @@ footer{display:flex;align-items:center;justify-content:flex-end;gap:18px}strong{
 </style>
 <strong>Chrome　/　图片与视频下载</strong>
 <h1>素材归档</h1>
-<p>点「选择…」指定 Mac 上的文件夹，然后保存规则。也可以粘贴以 / 开头的完整路径。<br>选择或保存完整路径时会试写文件，请按系统提示授权。归档前文件保存在下载目录，名称以 DW- 开头。归档后恢复原名，Chrome 下载记录仍指向移动前的位置。相对路径直接存入下载目录。</p>
-<p id="helper"></p><p id="error" style="color:#a55543;overflow-wrap:anywhere"></p><form>
+<p>请在 Chrome 设置 → 下载内容中，将位置设为「文稿/素材」。填写子文件夹名，例如 Midjourney 或 项目/参考图。<br>Chrome 直接保存原文件，重名时自动编号。下载后请保留文件位置，以便从下载记录打开。</p>
+<p id="helper"></p><form>
 <section>
-<div class="row head"><b>启用</b><b>网站域名</b><b>目标文件夹</b><span></span><b>文件类型</b></div>
+<div class="row head"><b>启用</b><b>网站域名</b><b>下载子目录</b><span></span><b>文件类型</b></div>
 <div id="list"></div>
 <button type="button" id="add">＋ 添加网站</button>
 </section>
@@ -29,7 +29,7 @@ footer{display:flex;align-items:center;justify-content:flex-end;gap:18px}strong{
 <template><div class="row">
 <input type="checkbox" aria-label="启用">
 <input type="text" aria-label="网站域名" placeholder="example.com" required>
-<input type="text" aria-label="目标文件夹" placeholder="素材/示例" required>
+<input type="text" aria-label="下载子目录" placeholder="示例" required>
 <button type="button" class="browse">选择…</button><select aria-label="文件类型"><option value="both">图片和视频</option><option value="image">仅图片</option><option value="video">仅视频</option></select><button type="button" class="remove">移除</button>
 </div></template>
 <script src="rules.js"></script><script src="channel.js"></script><script src="options.js"></script>

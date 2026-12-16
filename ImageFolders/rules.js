@@ -1,8 +1,8 @@
 const store=chrome.storage.local
 const defaults = [
-  {site:'chatgpt.com', folder:'素材/ChatGPT', enabled:true},
-  {site:'midjourney.com', folder:'素材/Midjourney', enabled:true},
-  {site:'jimeng.jianying.com', folder:'素材/即梦', enabled:true, media:'both'}
+  {site:'chatgpt.com', folder:'ChatGPT', enabled:true},
+  {site:'midjourney.com', folder:'Midjourney', enabled:true},
+  {site:'jimeng.jianying.com', folder:'即梦', enabled:true, media:'both'}
 ]
 const state=store.get(null)
 store.onChanged.addListener(async changes=>{
@@ -10,7 +10,12 @@ store.onChanged.addListener(async changes=>{
   for (const k of ['rules','schema']) if (changes[k]) all[k]=changes[k].newValue
 })
 function rulesFor({rules=defaults,schema=1}) {
-  return schema<2 && !rules.some(r=>r.site===defaults[2].site) ? [...rules,defaults[2]] : rules
+  if (schema<2 && !rules.some(r=>r.site===defaults[2].site)) rules=[...rules,defaults[2]]
+  if (schema>=3) return rules
+  return rules.map(rule=>{
+    const folder=rule.folder.replace(/^\/Users\/[^/]+\/Documents\/素材\//,'').replace(/^素材\//,'')
+    return {...rule,folder}
+  })
 }
 function domain(raw) {
   try {
@@ -42,7 +47,6 @@ function target(item, rules) {
     if (!rule) continue
     const {folder,enabled,media}=rule
     if (!enabled || (media==='video' ? !video : media!=='both' && !picture)) return
-    if (folder.startsWith('/')) return {folder,name}
     if (validFolder(folder)) return {filename:folder+'/'+name,conflictAction:'uniquify'}
     return
   }
