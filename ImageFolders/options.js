@@ -45,12 +45,12 @@ async function run(task) {
   try {await task()} catch(e) {message('未保存 · '+e.message)}
   finally {save.disabled=false}
 }
-loadRules().then(rules=>rules.forEach(r=>addRow({media:'image',...r})))
+state.then(all=>rulesFor(all).forEach(r=>addRow({media:'image',...r})))
 helper({action:'prepare'}).then(()=>$('#helper').textContent='✓ Mac 助手已连接')
   .catch(()=>$('#helper').textContent='请安装 Mac 助手后重新加载扩展，或使用相对路径。')
 async function showErrors(){
   const jobs=Object.values(await store.get(null)).filter(v=>v?.error)
   $('#error').textContent=jobs.map(v=>v.error+'，每分钟自动重试 · '+v.file).join('；')
 }
-store.onChanged.addListener(showErrors)
+store.onChanged.addListener(c=>Object.values(c).some(v=>v.oldValue?.error || v.newValue?.error) && showErrors())
 showErrors()

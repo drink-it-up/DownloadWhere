@@ -33,8 +33,9 @@ static NSDictionary *handle(NSDictionary *msg) {
         if (unlink(path) || !writable) return @{@"error":@"试写失败，请检查权限和磁盘空间"};
         return choose ? @{@"folder":folder} : ok;
     }
-    NSString *src=msg[@"file"], *parent=src.stringByDeletingLastPathComponent, *name=src.lastPathComponent;
-    BOOL legacy=[parent.lastPathComponent hasPrefix:@"素材暂存-"] && [parent.lastPathComponent rangeOfString:@"^素材暂存-[0-9a-f-]{36}$" options:NSRegularExpressionSearch].location==0;
+    NSString *src=msg[@"file"], *name=src.lastPathComponent, *parent=src.stringByDeletingLastPathComponent;
+    NSString *dir=parent.lastPathComponent;
+    BOOL legacy=[dir hasPrefix:@"素材暂存-"] && [[NSUUID alloc] initWithUUIDString:[dir substringFromIndex:5]];
     struct stat st;
     if (![action isEqual:@"move"] || ![src hasPrefix:@"/"] ||
         (!legacy && (name.length<=40 || ![name hasPrefix:@"DW-"] || [name characterAtIndex:39]!='-' ||
@@ -42,13 +43,14 @@ static NSDictionary *handle(NSDictionary *msg) {
         lstat(parent.fileSystemRepresentation,&st) || !S_ISDIR(st.st_mode))
         return @{@"error":@"下载路径不符"};
     if (!legacy) name=[name substringFromIndex:40];
-    if (lstat(src.fileSystemRepresentation,&st)) return errno==ENOENT ? @{@"missing":@YES} : @{@"error":@"无法访问下载文件"};
+    const char *source=src.fileSystemRepresentation;
+    if (lstat(source,&st)) return errno==ENOENT ? @{@"missing":@YES} : @{@"error":@"无法访问下载文件"};
     if (!S_ISREG(st.st_mode)) return @{@"error":@"无法读取下载文件"};
     static NSString *last;
     static NSUInteger next;
     NSString *base=[folder stringByAppendingPathComponent:name], *dest=base;
     for (NSUInteger i=0; i<10000; ) {
-        BOOL moved=!renamex_np(src.fileSystemRepresentation,dest.fileSystemRepresentation,RENAME_EXCL);
+        BOOL moved=!renamex_np(source,dest.fileSystemRepresentation,RENAME_EXCL);
         if (!moved && errno==EXDEV) {
             NSError *error=nil;
             moved=[NSFileManager.defaultManager moveItemAtPath:src toPath:dest error:&error];

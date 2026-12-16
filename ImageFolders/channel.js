@@ -17,10 +17,11 @@ function channel(idle=0) {
     })
     return p
   }
-  return message=>new Promise((resolve,reject)=>{
+  return async message=>{
+    if (!message && port) return
     clearTimeout(timer)
     port ||= connect()
-    port.postMessage(message)
-    queue.push({resolve,reject})
-  })
+    port.postMessage(message || {action:'ping'})
+    return new Promise((resolve,reject)=>queue.push({resolve,reject}))
+  }
 }

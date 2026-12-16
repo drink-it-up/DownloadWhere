@@ -1,22 +1,16 @@
-import time,struct,subprocess,json,statistics
+import json, statistics, struct, subprocess, time
 from pathlib import Path
-cfg=json.loads((Path.home()/'Library/Application Support/Google/Chrome/NativeMessagingHosts/local.imagefolders.json').read_text())
-t=time.monotonic()
-p=subprocess.Popen([cfg['path']],stdin=subprocess.PIPE,stdout=subprocess.PIPE)
-def ping():
- data=b'{"action":"ping"}'
- p.stdin.write(struct.pack('I',len(data))+data)
- p.stdin.flush()
- size=struct.unpack('I',p.stdout.read(4))[0]
- assert json.loads(p.stdout.read(size))['ok']
-ping()
-print('startup ms',1000*(time.monotonic()-t))
-time.sleep(1)
-times=[]
-for _ in range(50):
- t=time.monotonic()
- ping()
- times.append(1000*(time.monotonic()-t))
-print('median ms',statistics.median(times))
-p.stdin.close()
-print('exit',p.wait(timeout=3))
+
+config=Path.home()/'Library/Application Support/Google/Chrome/NativeMessagingHosts/local.imagefolders.json'
+data=b'{"action":"ping"}'
+packet=struct.pack('I',len(data))+data
+def ping(start):
+    proc.stdin.write(packet)
+    size=struct.unpack('I',proc.stdout.read(4))[0]
+    assert json.loads(proc.stdout.read(size))['ok']
+    return (time.monotonic()-start)*1000
+
+start=time.monotonic()
+with subprocess.Popen([json.loads(config.read_text())['path']],stdin=subprocess.PIPE,stdout=subprocess.PIPE,bufsize=0) as proc:
+    print('startup ms',ping(start))
+    print('median ms',statistics.median(ping(time.monotonic()) for _ in range(50)))

@@ -4,15 +4,13 @@ const defaults = [
   {site:'midjourney.com', folder:'素材/Midjourney', enabled:true},
   {site:'jimeng.jianying.com', folder:'素材/即梦', enabled:true, media:'both'}
 ]
-let cached
-store.onChanged.addListener(changes=>{if (changes.rules || changes.schema) cached=null})
-function loadRules() {
-  return cached ||= readRules().catch(e=>{cached=null; throw e})
-}
-async function readRules() {
-  const {rules, schema} = await store.get({rules:defaults, schema:1})
-  if (schema < 2 && !rules.some(r=>r.site===defaults[2].site)) rules.push(defaults[2])
-  return rules
+const state=store.get(null)
+store.onChanged.addListener(async changes=>{
+  const all=await state
+  for (const k of ['rules','schema']) if (changes[k]) all[k]=changes[k].newValue
+})
+function rulesFor({rules=defaults,schema=1}) {
+  return schema<2 && !rules.some(r=>r.site===defaults[2].site) ? [...rules,defaults[2]] : rules
 }
 function domain(raw) {
   try {
