@@ -1,6 +1,6 @@
 import time,struct,subprocess,json,statistics
 from pathlib import Path
-cfg=json.loads((Path.home()/'Library/Application Support/Google/Chrome/NativeMessagingHosts/local.imagefolders_picker.json').read_text())
+cfg=json.loads((Path.home()/'Library/Application Support/Google/Chrome/NativeMessagingHosts/local.imagefolders.json').read_text())
 t=time.monotonic()
 p=subprocess.Popen([cfg['path']],stdin=subprocess.PIPE,stdout=subprocess.PIPE)
 def ping():

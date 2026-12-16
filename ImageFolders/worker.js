@@ -1,5 +1,5 @@
 importScripts('rules.js','channel.js')
-const move=channel('',5000), store=chrome.storage.local, busy=new Set()
+const move=channel(5000), busy=new Set()
 chrome.action.onClicked.addListener(()=>chrome.runtime.openOptionsPage())
 chrome.downloads.onDeterminingFilename.addListener((item,suggest)=>{
   loadRules().then(async rules=>{
@@ -24,8 +24,7 @@ async function finish(key) {
       const file=item.filename, parts=file.split('/')
       if (job.dir ? parts.at(-2)===job.dir : parts.at(-1).startsWith(job.prefix)) {
         job.file=file
-        const reply=await move({action:'move',file,folder:job.folder})
-        if (!reply.ok && !reply.missing) throw Error(reply.error)
+        await move({action:'move',file,folder:job.folder})
       }
     }
     await store.remove(key)
