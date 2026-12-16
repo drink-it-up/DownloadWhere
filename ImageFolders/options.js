@@ -11,7 +11,9 @@ function addRow({site='',folder='',enabled=true,media='both'}={}) {
   row.querySelector('.browse').onclick=()=>run(async()=>{
     message('选择后将自动检查写入权限…')
     const reply=await helper({action:'choose'})
+    showRoot(reply)
     if (reply.cancel) return message('已取消选择')
+    if (!validFolder(reply.folder)) return message('请选择 Chrome 支持的子目录名')
     path.value=path.title=reply.folder
     message('可以写入，请保存规则')
   })
@@ -44,5 +46,13 @@ async function run(task) {
   finally {save.disabled=false}
 }
 state.then(all=>rulesFor(all).forEach(r=>addRow({media:'image',...r})))
-helper({action:'prepare'}).then(()=>$('#helper').textContent='✓ 可选择「文稿/素材」内的文件夹')
-  .catch(()=>$('#helper').textContent='可直接填写子目录名。使用选择器需安装 Mac 助手。')
+function showRoot({root}) {
+  $('#helper').textContent=root ? '当前 Chrome 下载位置 · '+root : '请更新 Mac 助手以自动识别下载位置'
+}
+function refresh(action) {
+  helper({action}).then(showRoot).catch(e=>{
+    $('#helper').textContent='可以直接填写子目录名。'+e.message
+  })
+}
+refresh('prepare')
+window.addEventListener('focus',()=>{if (!save.disabled) refresh('root')})
