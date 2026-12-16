@@ -5,9 +5,7 @@ const defaults = [
 ]
 async function loadRules() {
   const {rules, schema} = await chrome.storage.local.get({rules:defaults, schema:1})
-  if (schema < 2 && !rules.some(r=>r.site==='jimeng.jianying.com')) {
-    return [...rules, defaults[2]]
-  }
+  if (schema < 2 && !rules.some(r=>r.site===defaults[2].site)) rules.push(defaults[2])
   return rules
 }
 function domain(raw) {
@@ -32,14 +30,14 @@ function target(item, rules) {
   const picture = /^image\//i.test(item.mime) || /\.(png|jpe?g|jfif|gif|webp|avif|bmp|svg|ico|tiff?|heic|heif|jxl)$/i.test(name)
   const video = /^video\//i.test(item.mime) || /\.(mp4|mov|m4v|webm|mkv|avi|mpg|mpeg|3gp|wmv|flv|ogv|m2ts)$/i.test(name)
   if (!picture && !video) return
-  const hosts = [item.referrer,item.url,item.finalUrl].map(domain)
-  for (const host of hosts) {
-    const matches = rules.filter(r => host === r.site || host.endsWith('.'+r.site))
-    const rule = matches.sort((a,b)=>b.site.length-a.site.length)[0]
+  rules.sort((a,b)=>b.site.length-a.site.length)
+  for (const url of [item.referrer,item.url,item.finalUrl]) {
+    const host=domain(url), rule=rules.find(r=>host===r.site || host.endsWith('.'+r.site))
     if (!rule) continue
-    if (rule.media === 'video' ? !video : rule.media !== 'both' && !picture) return
-    if (rule.enabled && rule.folder.startsWith("/")) return {folder:rule.folder,name}
-    return rule.enabled && validFolder(rule.folder) ?
-      {filename:rule.folder+'/'+name, conflictAction:'uniquify'} : undefined
+    const {folder,enabled,media}=rule
+    if (!enabled || (media==='video' ? !video : media!=='both' && !picture)) return
+    if (folder.startsWith('/')) return {folder,name}
+    if (validFolder(folder)) return {filename:folder+'/'+name,conflictAction:'uniquify'}
+    return
   }
 }

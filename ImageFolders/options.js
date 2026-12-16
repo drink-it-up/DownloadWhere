@@ -1,83 +1,64 @@
-const $ = selector => document.querySelector(selector)
-const list = $('#list')
-const message = s => $('#status').textContent = s
-const changed = () => message('有未保存的更改')
+const $=s=>document.querySelector(s), list=$('#list'), save=$('#save')
+const message=s=>$('#status').textContent=s
+const helper=channel(), picker=channel('_picker'), store=chrome.storage.local
+async function check(folder) {
+  const reply=await helper({action:'check',folder})
+  if (!reply.ok) throw Error(reply.error || '请更新 Mac 助手')
+}
 function addRow({site='',folder='',enabled=true,media='both'}={}) {
-  const row = $('template').content.firstElementChild.cloneNode(true)
-  const [toggle,host,path] = row.querySelectorAll('input')
-  row.querySelector('select').value = media
-  toggle.checked = enabled
-  host.value = site
-  path.value = folder
-  const browse=row.querySelector('.browse')
-  browse.onclick = async () => {
-    if ($('#save').disabled) return
-    browse.disabled=$('#save').disabled=true
-    browse.textContent='打开中…'
+  const row=$('template').content.firstElementChild.cloneNode(true)
+  const [toggle,host,path]=row.querySelectorAll('input')
+  row.querySelector('select').value=media
+  toggle.checked=enabled
+  host.value=site
+  path.value=folder
+  row.querySelector('.browse').onclick=async()=>{
+    if (save.disabled) return
+    save.disabled=true
     try {
-      const reply = await chooseFolder()
+      const reply=await picker({action:'choose'})
       if (reply.cancel) return
-      if (!reply.folder) return message(reply.error)
-      path.value = reply.folder
-      path.title = reply.folder
-      changed()
-    } catch(e) {message('无法打开选择器 · '+e.message)}
-    finally {
-      browse.disabled=$('#save').disabled=false
-      browse.textContent='选择…'
-    }
+      message('正在检查写入权限…')
+      await check(reply.folder)
+      path.value=path.title=reply.folder
+      message('可以写入，请保存规则')
+    } catch(e) {message(e.message)}
+    finally {save.disabled=false}
   }
-  row.querySelector('.remove').onclick = () => {row.remove(); changed()}
+  row.querySelector('.remove').onclick=()=>{row.remove(); changed()}
   list.append(row)
   return host
 }
-$('form').oninput = changed
-$('#add').onclick = () => {addRow().focus(); changed()}
-$('form').onsubmit = async event => {
+const changed=$('form').oninput=()=>message('有未保存的更改')
+$('#add').onclick=()=>addRow().focus()
+$('form').onsubmit=async event=>{
   event.preventDefault()
-  const rules = []
-  for (const row of list.children) {
-    const [toggle,host,path] = row.querySelectorAll('input')
-    const site = cleanSite(host.value.trim())
-    const folder = path.value.startsWith('/') ? path.value : path.value.trim()
-    if (!site || rules.some(r=>r.site===site)) {
-      host.focus()
-      return message('请填写有效且不重复的域名')
-    }
-    if (!folder.startsWith('/') && !validFolder(folder)) {
-      path.focus()
-      return message('请点「选择…」或填写有效路径')
-    }
-    host.value = site
-    path.value = folder
-    rules.push({site,folder,enabled:toggle.checked,media:row.querySelector('select').value})
-  }
+  if (save.disabled) return
+  save.disabled=true
+  const rules=[]
   try {
-    if (rules.some(r=>r.enabled && r.folder.startsWith('/'))) {
-      try {await native('ping')} catch {return message('无法连接助手，请先安装 Mac 助手')}
+    for (const row of list.children) {
+      const [toggle,host,path]=row.querySelectorAll('input')
+      const site=cleanSite(host.value.trim()), folder=path.value
+      if (!site || rules.some(r=>r.site===site)) return message('请填写有效且不重复的域名')
+      if (folder.startsWith('/')) {
+        if (toggle.checked) await check(folder)
+      } else if (!validFolder(folder)) return message('请输入有效路径')
+      host.value=site
+      rules.push({site,folder,enabled:toggle.checked,media:row.querySelector('select').value})
     }
-    await chrome.storage.local.set({rules,schema:2})
+    await store.set({rules,schema:2})
     message('已保存，下次下载生效')
-  } catch {message('保存失败，请重试')}
+  } catch(e) {message('未保存 · '+e.message)}
+  finally {save.disabled=false}
 }
 loadRules().then(rules=>rules.forEach(r=>addRow({media:'image',...r})))
-const helper=channel(), picker=channel('_picker')
 picker({action:'ping'}).catch(()=>{})
-const native=action=>helper({action})
-const chooseFolder=()=>picker({action:'choose'}).catch(()=>native('choose'))
-native('ping').then(()=>$('#helper').textContent='✓ Mac 助手已连接，可选择本机或外接硬盘上的文件夹。')
-  .catch(e=>$('#helper').textContent='Mac 助手未连接，请在 chrome://extensions 重新加载素材归档。'+e.message)
-chrome.storage.local.get('lastError').then(({lastError})=>{
-  if(lastError) {
-    $('#error').textContent=lastError
-    const clear=document.createElement('button')
-    clear.type='button'
-    clear.textContent='知道了'
-    clear.onclick=()=>{
-      chrome.storage.local.remove('lastError')
-      chrome.action.setBadgeText({text:''})
-      $('#error').textContent=''
-    }
-    $('#error').append(clear)
-  }
-})
+helper({action:'ping'}).then(()=>$('#helper').textContent='✓ Mac 助手已连接')
+  .catch(()=>$('#helper').textContent='请安装 Mac 助手后重新加载扩展，或使用相对路径。')
+async function showErrors(){
+  const jobs=Object.entries(await store.get(null)).filter(([k,v])=>/^pending\d+$/.test(k) && v.error)
+  $('#error').textContent=jobs.map(([,v])=>v.error+'，每分钟自动重试 · '+v.file).join('；')
+}
+store.onChanged.addListener(showErrors)
+showErrors()

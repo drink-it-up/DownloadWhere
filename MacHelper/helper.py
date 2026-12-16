@@ -1,35 +1,37 @@
 #!/usr/bin/python3
-import ctypes, errno, json, struct, subprocess, sys, re, os
+import ctypes, errno, json, struct, subprocess, sys, re, os, tempfile
+from contextlib import suppress
 from pathlib import Path
 
 rename=ctypes.CDLL(None,use_errno=True).renamex_np
 
 def handle(msg):
-    if msg['action']=='ping':
-        return {'ok':True}
-    if msg['action']=='choose':
-        p=subprocess.run(['/usr/bin/osascript','-e','activate','-e','POSIX path of (choose folder with prompt "选择素材归档文件夹")'],capture_output=True,text=True)
-        if p.returncode:
-            return {'cancel':True} if '-128' in p.stderr else {'error':'无法打开文件夹选择器'}
-        return {'folder':str(Path(p.stdout.rstrip('\n')))}
-    if msg['action']!='move':
-        raise ValueError()
-    src=Path(msg['file'])
+    if msg['action']=='ping': return {'ok':True}
     folder=Path(msg['folder'])
-    if not src.is_absolute() or not folder.is_absolute() or src.is_symlink() or not src.is_file() or not re.fullmatch('素材暂存-[0-9a-f-]{36}',src.parent.name) or src.parent.is_symlink():
-        return {'error':'暂存路径不符，文件保留在原位置'}
-    if not folder.is_dir():
-        return {'error':'目标文件夹不可用，请检查硬盘或权限'}
+    if not folder.is_absolute(): raise ValueError()
+    if msg['action']=='check':
+        with tempfile.NamedTemporaryFile(dir=folder) as probe:
+            probe.write(b'1')
+        return {'ok':True}
+    if msg['action']!='move': raise ValueError()
+    src=Path(msg['file'])
+    legacy=re.fullmatch('素材暂存-[0-9a-f-]{36}',src.parent.name)
+    name=src.name if legacy else re.sub(r'^DW-[0-9a-f-]{36}-','',src.name)
+    if (not legacy and name==src.name) or name in ('','.','..') or not src.is_absolute() or src.is_symlink() or src.parent.is_symlink():
+        return {'error':'下载路径不符'}
+    if not src.exists(): return {'missing':True}
+    if not src.is_file(): return {'error':'无法读取下载文件'}
+    base=folder/name
     for i in range(10000):
-        dest=folder/(src.name if not i else f'{src.stem} ({i}){src.suffix}')
+        dest=base if not i else base.with_name(f'{base.stem} ({i}){base.suffix}')
         if rename(os.fsencode(src),os.fsencode(dest),4):  # RENAME_EXCL
             if ctypes.get_errno()==errno.EEXIST: continue
-            if os.path.lexists(dest): continue
+            if ctypes.get_errno()!=errno.EXDEV: break
             if subprocess.call(['/bin/mv','-n',src,dest],stderr=subprocess.DEVNULL): break
-        if not src.exists():
-            try: src.parent.rmdir()
-            except OSError: pass
-            return {'ok':True,'path':str(dest)}
+            if src.exists(): continue
+        if legacy:
+            with suppress(OSError): src.parent.rmdir()
+        return {'ok':True,'path':str(dest)}
     return {'error':'移动失败，请检查文件夹权限和剩余空间'}
 
 while True:
@@ -39,8 +41,10 @@ while True:
     if n>65536: break
     try:
         result=handle(json.loads(sys.stdin.buffer.read(n)))
+    except PermissionError:
+        result={'error':'没有写入权限，请在系统设置中允许 Chrome 访问该文件夹'}
     except Exception:
-        result={'error':'请检查文件访问权限或暂存文件'}
+        result={'error':'文件夹不可用，请检查路径和权限'}
     data=json.dumps(result).encode()
     sys.stdout.buffer.write(struct.pack('=I',len(data))+data)
     sys.stdout.buffer.flush()
